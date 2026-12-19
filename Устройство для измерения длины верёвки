@@ -1,0 +1,72 @@
+#include <Wire.h>
+#include <Adafruit_GFX.h>
+#include <Adafruit_SSD1306.h>
+
+const byte CLK = 2;
+const byte DT = 3;
+
+volatile long ticks = 0;
+
+const float circumference = 0.132676;
+
+Adafruit_SSD1306 display(128, 64, &Wire, -1);
+
+void setup() {
+
+  pinMode(CLK, INPUT_PULLUP);
+  pinMode(DT, INPUT_PULLUP);
+
+  attachInterrupt(digitalPinToInterrupt(CLK), readEncoder, CHANGE);
+
+  display.begin(SSD1306_SWITCHCAPVCC, 0x3C);
+
+  display.clearDisplay();
+  display.setTextColor(SSD1306_WHITE);
+
+  display.setTextSize(1);
+  display.setCursor(0, 5);
+  display.println("Distance:");
+
+  display.display();
+}
+
+void loop() {
+
+  static long lastTicks = -1;
+  long currentTicks;
+
+  noInterrupts();
+  currentTicks = ticks;
+  interrupts();
+
+  if (currentTicks != lastTicks) {
+
+    float distance = (currentTicks / 40.0) * circumference;
+
+    display.clearDisplay();
+
+    display.setTextSize(1);
+    display.setCursor(0, 5);
+    display.println("Distance:");
+
+    display.setTextSize(3);
+    display.setCursor(0, 28);
+    display.print(distance, 2);
+
+    display.setTextSize(2);
+    display.print(" m");
+
+    display.display();
+
+    lastTicks = currentTicks;
+  }
+}
+
+void readEncoder() {
+
+  if (digitalRead(CLK) == digitalRead(DT)) {
+    ticks++;
+  } else {
+    ticks--;
+  }
+}
